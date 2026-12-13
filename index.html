@@ -38,8 +38,7 @@
     }
 
     html, body {
-      overscroll-behavior-y: none;
-      overflow-x: hidden;
+      overflow-x: clip;
       -webkit-text-size-adjust: 100%;
     }
 
@@ -267,7 +266,18 @@
         display: none;
       }
     }
-  </style>
+  
+/* Mobile scroll fix: keep root viewport as sole vertical scroll container */
+html {
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+}
+body {
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior-y: auto;
+}
+</style>
 </head>
 <body class="relative flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-100">
 
