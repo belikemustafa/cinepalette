@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
   <title>CinePalette — Palette &amp; 3 Stills Cinema Games</title>
 
   <!-- Typography: Plus Jakarta Sans, Space Grotesk & JetBrains Mono -->
@@ -34,14 +34,54 @@
     :root {
       color-scheme: dark;
       --backdrop-blur: 18px;
+      --stable-vh: 100svh;
+    }
+
+    html, body {
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
     }
 
     body {
       background-color: #070a0f;
       color: #f1f5f9;
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      overflow-x: hidden;
       min-height: 100vh;
+      min-height: 100svh;
+      min-height: var(--stable-vh, 100svh);
+    }
+
+    /* Mobile Touch Ergonomics */
+    button, a, input, select, textarea, [role="button"] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .safe-header {
+      padding-top: max(0.875rem, env(safe-area-inset-top));
+    }
+    @media (min-width: 640px) {
+      .safe-header {
+        padding-top: max(1.25rem, env(safe-area-inset-top));
+      }
+    }
+    .safe-footer {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+    .safe-toast {
+      top: max(1rem, env(safe-area-inset-top));
+    }
+    .safe-drawer {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding-top: max(1.25rem, env(safe-area-inset-top));
+      padding-bottom: max(2.25rem, env(safe-area-inset-bottom));
+    }
+    .safe-lightbox {
+      overscroll-behavior: contain;
+      padding-top: max(1rem, env(safe-area-inset-top));
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
     }
 
     /* CineSpotle Dark Glassmorphic Surfaces */
@@ -200,6 +240,33 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
+
+    /* Mobile Phone Usability & iOS Safari Focus-Zoom Prevention */
+    @media (max-width: 768px), (pointer: coarse) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      textarea,
+      select {
+        font-size: 16px !important;
+      }
+
+      input[type="range"].sleek-slider {
+        height: 7px;
+      }
+      input[type="range"].sleek-slider::-webkit-slider-thumb {
+        width: 22px;
+        height: 22px;
+      }
+      input[type="range"].sleek-slider::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      #dailyHeaderDots {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body class="relative flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-100">
@@ -211,16 +278,16 @@
   <div id="backdropBlurLayer" aria-hidden="true" class="fixed inset-0 -z-10 pointer-events-none"></div>
 
   <!-- Toast Stack -->
-  <div id="toastContainer" aria-live="polite" class="fixed top-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none max-w-xs w-full px-4 sm:px-0"></div>
+  <div id="toastContainer" aria-live="polite" class="fixed safe-toast left-4 right-4 sm:left-auto sm:right-5 z-[70] flex flex-col gap-2 pointer-events-none sm:max-w-xs sm:w-full"></div>
 
   <!-- ==================== ULTRA-CLEAN 3-ZONE HEADER ==================== -->
-  <header class="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 pb-2">
-    <div class="flex items-center justify-between gap-2 sm:gap-4">
+  <header class="w-full max-w-4xl mx-auto px-3 sm:px-6 safe-header pb-2">
+    <div class="flex items-center justify-between gap-1.5 sm:gap-4">
       <!-- Zone 1 (Left): Brand Wordmark + Subtle CineSpotle Badge -->
       <div class="flex items-center gap-2 min-w-0">
-        <button onclick="switchSection('palette')" class="group flex items-center gap-2 text-left focus:outline-none">
+        <button onclick="switchSection('palette')" class="group flex items-center gap-1.5 sm:gap-2 text-left focus:outline-none min-h-[36px]">
           <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8] group-hover:scale-110 transition-transform shrink-0"></span>
-          <span class="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
+          <span class="font-display text-base sm:text-xl font-bold tracking-tight text-white whitespace-nowrap">
             Cine<span class="bg-gradient-to-r from-sky-400 to-cyan-200 bg-clip-text text-transparent">Palette</span>
           </span>
         </button>
@@ -251,9 +318,9 @@
       </nav>
 
       <!-- Zone 3 (Right): Compact Streak/Score Pill + Daily 5 Toggle + Settings Gear -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <!-- Streak & Score -->
-        <div class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full glass-pill text-xs font-mono">
+        <div class="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-full glass-pill text-[11px] sm:text-xs font-mono">
           <span class="flex items-center gap-1" title="Current Streak">
             <span>🔥</span>
             <span id="streakValue" class="font-bold text-white">0</span>
@@ -267,7 +334,7 @@
 
         <!-- Compact Daily 5 Toggle Button with 5 Tiny Progress Dots -->
         <button id="dailyToggleBtn" onclick="toggleDailyMode()" title="Daily 5-Film Screening"
-                class="h-9 px-2.5 sm:px-3 rounded-full glass-pill hover:border-sky-400/45 text-slate-200 hover:text-white flex items-center gap-1.5 transition-all active:scale-95">
+                class="h-9 px-2 sm:px-3 rounded-full glass-pill hover:border-sky-400/45 text-slate-200 hover:text-white flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95">
           <span class="text-[11px] font-semibold">Daily</span>
           <span id="dailyHeaderDots" class="inline-flex items-center gap-0.5">
             <!-- 5 tiny dots populated dynamically -->
@@ -286,18 +353,18 @@
     </div>
 
     <!-- Mobile Centered Pill Switcher -->
-    <nav aria-label="Mobile Primary Views" class="md:hidden flex justify-center mt-3">
-      <div class="inline-flex items-center p-1 rounded-full glass-pill shadow-lg">
+    <nav aria-label="Mobile Primary Views" class="md:hidden flex justify-center mt-2.5">
+      <div class="inline-flex items-center p-1 rounded-full glass-pill shadow-lg max-w-full">
         <button id="mobNavBtnPalette" onclick="switchSection('palette')"
-                class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-950">
+                class="px-4 py-2 rounded-full text-xs font-semibold transition-all bg-white text-slate-950">
           Palette
         </button>
         <button id="mobNavBtnStills" onclick="switchSection('stills')"
-                class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-300">
+                class="px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300">
           3 Stills
         </button>
         <button id="mobNavBtnChallenge" onclick="switchSection('challenge')"
-                class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-300">
+                class="px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300">
           Challenge
         </button>
       </div>
@@ -305,7 +372,7 @@
   </header>
 
   <!-- ==================== MAIN IMMERSIVE WORKSPACE ==================== -->
-  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col justify-center">
+  <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-6 flex flex-col justify-start sm:justify-center">
 
     <!-- ==================== UNIFIED GAME SCREENING VIEW (PALETTE & 3 STILLS) ==================== -->
     <div id="gameScreeningView" class="space-y-5 w-full">
@@ -394,8 +461,8 @@
               <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20"></div>
 
               <!-- Minimal Top-Left Scene Badge -->
-              <div class="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                <div class="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 font-mono text-[11px] font-semibold text-white">
+              <div class="pointer-events-none absolute top-3 left-3 right-12 flex items-center gap-1.5 flex-wrap">
+                <div class="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 font-mono text-[10px] sm:text-[11px] font-semibold text-white">
                   <span id="stillBadgeLabel">STILL 1 · HARD</span>
                 </div>
                 <div id="stillNoLeadBadge" class="px-2 py-1 rounded-full bg-amber-500/20 backdrop-blur-md border border-amber-400/35 font-mono text-[10px] font-bold tracking-wider text-amber-200 uppercase">
@@ -406,7 +473,8 @@
               <!-- Subtle Zoom Hint Top-Right -->
               <button type="button" onclick="openStillLightbox(state.activeStillIndex)"
                       title="Inspect Still Fullscreen"
-                      class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/12 text-slate-200 hover:text-white flex items-center justify-center transition-all opacity-80 group-hover:opacity-100">
+                      aria-label="Inspect Still Fullscreen"
+                      class="absolute top-3 right-3 w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/12 text-slate-200 hover:text-white flex items-center justify-center transition-all opacity-85 group-hover:opacity-100">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
                 </svg>
@@ -425,35 +493,35 @@
             </div>
 
             <!-- 3 Interactive Scene Selector / Unlock Cards + Triptych Toggle -->
-            <div class="grid grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
               <button id="stillCardBtn_0" type="button" onclick="selectOrUnlockStill(0)"
-                      class="relative rounded-xl overflow-hidden aspect-video bg-[#070a0f] border-2 border-sky-400 transition-all group text-left">
+                      class="relative rounded-xl overflow-hidden aspect-video min-h-[68px] sm:min-h-0 bg-[#070a0f] border-2 border-sky-400 transition-all group text-left">
                 <img id="stillThumb_0" src="" alt="Still 1 Hard" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
-                <span class="absolute bottom-1.5 left-2 font-mono text-[10px] font-bold text-white">STILL 1 · HARD</span>
+                <span class="absolute bottom-1.5 left-1.5 sm:left-2 right-1.5 font-mono text-[9px] sm:text-[10px] font-bold text-white truncate">STILL 1 · HARD</span>
                 <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/65 font-mono text-[9px] text-emerald-300">1000</span>
               </button>
 
               <button id="stillCardBtn_1" type="button" onclick="selectOrUnlockStill(1)"
-                      class="relative rounded-xl overflow-hidden aspect-video bg-[#070a0f] border border-white/10 hover:border-sky-400/50 transition-all group text-left">
+                      class="relative rounded-xl overflow-hidden aspect-video min-h-[68px] sm:min-h-0 bg-[#070a0f] border border-white/10 hover:border-sky-400/50 transition-all group text-left">
                 <img id="stillThumb_1" src="" alt="Still 2 Med-Hard" class="w-full h-full object-cover still-locked-blur transition-all duration-300" />
-                <div id="stillLockOverlay_1" class="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 p-1 text-center">
-                  <span class="text-sm">🔒</span>
-                  <span class="text-[10px] font-semibold text-white">Still 2 · Med-Hard</span>
-                  <span class="font-mono text-[9px] text-amber-300">750 pts</span>
+                <div id="stillLockOverlay_1" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 p-1 text-center">
+                  <span class="text-xs sm:text-sm leading-none">🔒</span>
+                  <span class="text-[9px] sm:text-[10px] font-semibold text-white leading-tight">Still 2 · Med-Hard</span>
+                  <span class="font-mono text-[9px] text-amber-300 leading-none">750 pts</span>
                 </div>
-                <span id="stillLabel_1" class="hidden absolute bottom-1.5 left-2 font-mono text-[10px] font-bold text-white drop-shadow">STILL 2 · MED-HARD</span>
+                <span id="stillLabel_1" class="hidden absolute bottom-1.5 left-1.5 sm:left-2 right-1.5 font-mono text-[9px] sm:text-[10px] font-bold text-white drop-shadow truncate">STILL 2 · MED-HARD</span>
               </button>
 
               <button id="stillCardBtn_2" type="button" onclick="selectOrUnlockStill(2)"
-                      class="relative rounded-xl overflow-hidden aspect-video bg-[#070a0f] border border-white/10 hover:border-sky-400/50 transition-all group text-left">
+                      class="relative rounded-xl overflow-hidden aspect-video min-h-[68px] sm:min-h-0 bg-[#070a0f] border border-white/10 hover:border-sky-400/50 transition-all group text-left">
                 <img id="stillThumb_2" src="" alt="Still 3 Medium" class="w-full h-full object-cover still-locked-blur transition-all duration-300" />
-                <div id="stillLockOverlay_2" class="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 p-1 text-center">
-                  <span class="text-sm">🔒</span>
-                  <span class="text-[10px] font-semibold text-white">Still 3 · Medium</span>
-                  <span class="font-mono text-[9px] text-amber-300">500 pts</span>
+                <div id="stillLockOverlay_2" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 p-1 text-center">
+                  <span class="text-xs sm:text-sm leading-none">🔒</span>
+                  <span class="text-[9px] sm:text-[10px] font-semibold text-white leading-tight">Still 3 · Medium</span>
+                  <span class="font-mono text-[9px] text-amber-300 leading-none">500 pts</span>
                 </div>
-                <span id="stillLabel_2" class="hidden absolute bottom-1.5 left-2 font-mono text-[10px] font-bold text-white drop-shadow">STILL 3 · MEDIUM</span>
+                <span id="stillLabel_2" class="hidden absolute bottom-1.5 left-1.5 sm:left-2 right-1.5 font-mono text-[9px] sm:text-[10px] font-bold text-white drop-shadow truncate">STILL 3 · MEDIUM</span>
               </button>
             </div>
           </div>
@@ -532,22 +600,22 @@
               <input id="cinephileSearchInput" type="text" autocomplete="off"
                      placeholder="Search any movie title... (press / to focus)"
                      oninput="handleCinephileSearchInput(this.value)"
-                     class="w-full bg-[#070a0f]/90 border border-white/10 focus:border-sky-400/60 rounded-xl pl-10 pr-10 py-3 text-sm text-white placeholder-slate-500 outline-none transition-colors" />
+                     class="w-full bg-[#070a0f]/90 border border-white/10 focus:border-sky-400/60 rounded-xl pl-10 pr-3 sm:pr-10 py-3 text-sm text-white placeholder-slate-500 outline-none transition-colors" />
               <kbd class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-white/[0.06] font-mono text-[11px] text-slate-400">/</kbd>
             </div>
             <button onclick="giveUpCurrentRound()"
-                    class="px-4 py-3 rounded-xl bg-white/[0.05] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-xs font-semibold text-slate-300 hover:text-rose-200 transition-colors shrink-0">
+                    class="px-4 py-3 min-h-[46px] rounded-xl bg-white/[0.05] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-xs font-semibold text-slate-300 hover:text-rose-200 transition-colors shrink-0">
               Skip
             </button>
           </div>
 
-          <div id="autocompleteDropdown" class="hidden mt-2 rounded-xl bg-[#0a0f17] border border-white/12 divide-y divide-white/[0.06] max-h-64 overflow-y-auto shadow-2xl"></div>
+          <div id="autocompleteDropdown" class="hidden mt-2 rounded-xl bg-[#0a0f17] border border-white/12 divide-y divide-white/[0.06] max-h-56 sm:max-h-64 overflow-y-auto overscroll-contain shadow-2xl"></div>
           <div id="searchHistoryList" class="hidden mt-3 flex flex-wrap gap-1.5"></div>
         </div>
       </section>
 
       <!-- ==================== POST-ROUND REVEAL CARD ==================== -->
-      <section id="revealSection" aria-label="Movie Reveal" class="hidden animate-fade-up glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/20">
+      <section id="revealSection" aria-label="Movie Reveal" class="hidden animate-fade-up glass-panel rounded-3xl p-4 sm:p-6 border border-sky-400/20">
         <div class="flex flex-col sm:flex-row gap-5 items-start">
           <div class="w-28 sm:w-32 aspect-[2/3] rounded-xl overflow-hidden bg-[#070a0f] border border-white/10 shrink-0 shadow-2xl mx-auto sm:mx-0">
             <img id="revealPosterImg" src="" alt="Movie Poster" class="w-full h-full object-cover" />
@@ -573,16 +641,16 @@
               <p id="revealAIBreakdown" class="text-xs sm:text-sm text-slate-300 leading-relaxed">Analyzing cinematography...</p>
             </div>
 
-            <div class="pt-1 flex items-center justify-between gap-3">
+            <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
               <a id="revealTmdbLink" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer"
-                 class="text-xs font-mono text-slate-400 hover:text-sky-300 transition-colors">
+                 class="text-xs font-mono text-slate-400 hover:text-sky-300 transition-colors py-1">
                 TMDB ↗
               </a>
 
               <button onclick="advanceToNextRound()"
                       class="px-6 py-2.5 rounded-full bg-white hover:bg-sky-100 text-slate-950 font-bold text-sm shadow-lg transition-all flex items-center gap-2 active:scale-95">
                 <span id="nextRoundBtnText">Next Film</span>
-                <kbd class="px-1.5 py-0.5 rounded bg-black/10 font-mono text-xs">N</kbd>
+                <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/10 font-mono text-xs">N</kbd>
               </button>
             </div>
           </div>
@@ -590,7 +658,7 @@
       </section>
 
       <!-- ==================== DAILY 5-FILM SUMMARY CARD ==================== -->
-      <section id="dailySummarySection" aria-label="Daily Report" class="hidden animate-fade-up glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-6">
+      <section id="dailySummarySection" aria-label="Daily Report" class="hidden animate-fade-up glass-panel rounded-3xl p-5 sm:p-8 text-center space-y-6">
         <div class="space-y-1">
           <span id="dailySummaryTag" class="inline-block px-3 py-1 rounded-full bg-sky-500/12 border border-sky-400/25 text-sky-300 text-[11px] font-mono">
             DAILY SCREENING COMPLETE
@@ -599,18 +667,18 @@
           <p id="dailySummaryDateText" class="text-xs font-mono text-slate-400"></p>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 max-w-sm mx-auto">
-          <div class="rounded-2xl bg-[#070a0f]/80 border border-white/[0.07] p-3">
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 max-w-sm mx-auto">
+          <div class="rounded-2xl bg-[#070a0f]/80 border border-white/[0.07] p-2.5 sm:p-3">
             <span class="text-[10px] font-mono text-slate-400 block">SCORE</span>
-            <span id="dailyFinalScore" class="text-xl font-bold font-mono text-amber-300">0</span>
+            <span id="dailyFinalScore" class="text-lg sm:text-xl font-bold font-mono text-amber-300">0</span>
           </div>
-          <div class="rounded-2xl bg-[#070a0f]/80 border border-white/[0.07] p-3">
+          <div class="rounded-2xl bg-[#070a0f]/80 border border-white/[0.07] p-2.5 sm:p-3">
             <span class="text-[10px] font-mono text-slate-400 block">SOLVED</span>
-            <span id="dailyFinalAccuracy" class="text-xl font-bold font-mono text-emerald-400">0/5</span>
+            <span id="dailyFinalAccuracy" class="text-lg sm:text-xl font-bold font-mono text-emerald-400">0/5</span>
           </div>
-          <div class="rounded-2xl bg-[#070a0f]/80 border border-white/[0.07] p-3">
+          <div class="rounded-2xl bg-[#070a0f]/80 border border-white/[0.07] p-2.5 sm:p-3">
             <span class="text-[10px] font-mono text-slate-400 block">HINTS</span>
-            <span id="dailyFinalHints" class="text-xl font-bold font-mono text-sky-400">0</span>
+            <span id="dailyFinalHints" class="text-lg sm:text-xl font-bold font-mono text-sky-400">0</span>
           </div>
         </div>
 
@@ -634,7 +702,7 @@
       </section>
 
       <!-- ==================== RECEIVED CHALLENGE SCORECARD ==================== -->
-      <section id="challengeScorecardSection" aria-label="Challenge Scorecard" class="hidden animate-fade-up glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-6">
+      <section id="challengeScorecardSection" aria-label="Challenge Scorecard" class="hidden animate-fade-up glass-panel rounded-3xl p-5 sm:p-8 text-center space-y-6">
         <div class="space-y-1">
           <span class="inline-block px-3 py-1 rounded-full bg-amber-500/12 border border-amber-400/25 text-amber-300 text-[11px] font-mono">
             CHALLENGE COMPLETE
@@ -675,7 +743,7 @@
 
     <!-- ==================== VIEW 3: DUAL-GAME 1–3 MOVIE CHALLENGE BUILDER ==================== -->
     <section id="challengeBuilderView" aria-label="Challenge Builder" class="hidden animate-fade-up space-y-5 w-full">
-      <div class="glass-panel rounded-3xl p-5 sm:p-7 space-y-6">
+      <div class="glass-panel rounded-3xl p-4 sm:p-7 space-y-5 sm:space-y-6">
         <!-- Header Row -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -760,7 +828,7 @@
                  oninput="handleBuilderSearchInput(this.value)"
                  class="w-full bg-[#070a0f]/90 border border-white/10 focus:border-sky-400/60 rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-slate-500 outline-none transition-colors" />
 
-          <div id="builderSearchDropdown" class="hidden absolute left-0 right-0 mt-2 z-30 rounded-2xl bg-[#0a0f17] border border-white/12 divide-y divide-white/[0.06] max-h-72 overflow-y-auto shadow-2xl"></div>
+          <div id="builderSearchDropdown" class="hidden absolute left-0 right-0 mt-2 z-30 rounded-2xl bg-[#0a0f17] border border-white/12 divide-y divide-white/[0.06] max-h-56 sm:max-h-72 overflow-y-auto overscroll-contain shadow-2xl"></div>
         </div>
 
         <!-- 3 Numbered Visual Challenge Slots -->
@@ -768,20 +836,20 @@
 
         <!-- Creator Name & Actions -->
         <div class="space-y-4 pt-2 border-t border-white/[0.07]">
-          <div class="max-w-xs space-y-1.5">
+          <div class="w-full sm:max-w-xs space-y-1.5">
             <label for="builderNameInput" class="text-[11px] font-mono text-slate-400 uppercase block">Challenger Name (Optional)</label>
             <input id="builderNameInput" type="text" maxlength="24" placeholder="e.g. Alex"
                    oninput="invalidateGeneratedLink()"
                    class="w-full bg-[#070a0f]/85 border border-white/10 focus:border-sky-400/50 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none" />
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <button onclick="generateShareableChallengeLink()"
-                    class="flex-1 sm:flex-none px-6 py-3 rounded-full bg-white hover:bg-sky-100 text-slate-950 font-bold text-sm shadow-lg transition-all active:scale-95">
+                    class="flex-1 sm:flex-none px-5 sm:px-6 py-3 rounded-full bg-white hover:bg-sky-100 text-slate-950 font-bold text-sm shadow-lg transition-all active:scale-95 whitespace-nowrap">
               Create Challenge Link
             </button>
             <button onclick="testBuiltChallengeNow()"
-                    class="px-5 py-3 rounded-full glass-pill hover:border-sky-400/40 text-sky-200 font-semibold text-sm transition-all">
+                    class="flex-1 sm:flex-none px-5 py-3 rounded-full glass-pill hover:border-sky-400/40 text-sky-200 font-semibold text-sm transition-all whitespace-nowrap">
               Test Challenge
             </button>
           </div>
@@ -801,32 +869,32 @@
   </main>
 
   <!-- Minimalist Keyboard Tip Footer -->
-  <footer class="w-full max-w-4xl mx-auto px-4 pb-6 text-center">
+  <footer class="w-full max-w-4xl mx-auto px-4 safe-footer text-center">
     <p class="text-[11px] font-mono text-slate-500">
       Keys: <span class="text-slate-400">1–4</span> answer • <span class="text-slate-400">H</span> AI hint • <span class="text-slate-400">N</span> next • <span class="text-slate-400">/</span> search
     </p>
   </footer>
 
   <!-- ==================== STILL SCENE FULLSCREEN LIGHTBOX ==================== -->
-  <div id="stillLightboxModal" class="hidden fixed inset-0 z-[65] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+  <div id="stillLightboxModal" class="hidden fixed inset-0 z-[65] bg-black/90 backdrop-blur-md flex items-center justify-center px-3 sm:px-8 safe-lightbox"
        onclick="if(event.target===this) closeStillLightbox()">
     <div class="relative max-w-5xl w-full animate-fade-up space-y-3">
-      <div class="flex items-center justify-between px-1">
-        <span id="lightboxCaption" class="font-mono text-xs text-slate-300">STILL 1 OF 3</span>
-        <button onclick="closeStillLightbox()" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-mono text-white transition-colors">
+      <div class="flex items-center justify-between gap-2 px-1">
+        <span id="lightboxCaption" class="font-mono text-xs text-slate-300 truncate">STILL 1 OF 3</span>
+        <button onclick="closeStillLightbox()" class="px-3.5 py-1.5 min-h-[36px] rounded-full bg-white/10 hover:bg-white/20 text-xs font-mono text-white transition-colors shrink-0">
           Close (Esc) ✕
         </button>
       </div>
       <div class="rounded-2xl overflow-hidden border border-white/15 bg-black shadow-2xl">
-        <img id="lightboxImg" src="" alt="Expanded Scene Still" class="w-full max-h-[80vh] object-contain mx-auto block" />
+        <img id="lightboxImg" src="" alt="Expanded Scene Still" class="w-full max-h-[75svh] sm:max-h-[80vh] object-contain mx-auto block" />
       </div>
     </div>
   </div>
 
   <!-- ==================== SLIDE-OVER SETTINGS DRAWER ==================== -->
-  <div id="settingsBackdrop" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex justify-end"
+  <div id="settingsBackdrop" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex justify-end overscroll-contain"
        onclick="if(event.target===this) openSettingsDrawer(false)">
-    <aside aria-label="Settings Drawer" class="animate-drawer-in w-full max-w-md h-full bg-[#0a0f17]/96 backdrop-blur-2xl border-l border-white/10 p-6 flex flex-col justify-between overflow-y-auto shadow-2xl">
+    <aside aria-label="Settings Drawer" class="animate-drawer-in w-full max-w-md h-full bg-[#0a0f17]/96 backdrop-blur-2xl border-l border-white/10 px-5 sm:px-6 safe-drawer flex flex-col justify-between overflow-y-auto shadow-2xl">
       <div class="space-y-6">
         <!-- Drawer Header -->
         <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
@@ -835,7 +903,7 @@
             <p id="settingsPoolSummary" class="text-[11px] font-mono text-slate-400 mt-0.5">Loading live catalog...</p>
           </div>
           <button onclick="openSettingsDrawer(false)" aria-label="Close Settings"
-                  class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white flex items-center justify-center transition-colors">
+                  class="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0">
             ✕
           </button>
         </div>
@@ -1162,6 +1230,7 @@
 
     // ==================== BOOTSTRAP & PERSISTED PREFERENCES ====================
     window.addEventListener('DOMContentLoaded', async () => {
+      initMobileKeyboardStability();
       loadSavedPrefs();
       initAmbientBokeh();
       buildCustomizeControlsUI();
@@ -1225,12 +1294,15 @@
       const ctx = canvas.getContext('2d');
       const orbs = [];
 
-      function resize() {
+      let lastBokehWidth = window.innerWidth;
+      function resize(force = false) {
+        if (!force && isKeyboardInputActive() && window.innerWidth === lastBokehWidth) return;
+        lastBokehWidth = window.innerWidth;
         canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        canvas.height = Math.max(window.innerHeight, document.documentElement.clientHeight);
       }
-      resize();
-      window.addEventListener('resize', resize);
+      resize(true);
+      window.addEventListener('resize', () => resize(false));
 
       const palette = [
         'rgba(56, 189, 248, 0.22)',
@@ -2599,7 +2671,7 @@
         btn.type = 'button';
         btn.onclick = () => copyTextToClipboard(hex, `Copied ${hex}`);
         btn.title = `Copy ${hex}`;
-        btn.className = 'tone-chip h-7 px-2 rounded-full bg-[#070a0f]/80 border border-white/12 hover:border-white/30 flex items-center cursor-pointer active:scale-95';
+        btn.className = 'tone-chip h-8 sm:h-7 px-2.5 sm:px-2 rounded-full bg-[#070a0f]/80 border border-white/12 hover:border-white/30 flex items-center cursor-pointer active:scale-95';
         btn.innerHTML = `
           <span class="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0" style="background-color:${hex}"></span>
           <span class="tone-hex font-mono text-[10px] font-semibold text-slate-200">${hex}</span>
@@ -2617,7 +2689,7 @@
         btn.type = 'button';
         btn.id = `colPreset_${val}`;
         btn.onclick = () => setColumnCount(val);
-        btn.className = 'px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold transition-all';
+        btn.className = 'px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-md font-mono text-[11px] sm:text-[10px] font-semibold transition-all';
         btn.textContent = val;
         presetsBox.appendChild(btn);
       });
@@ -2712,8 +2784,8 @@
         if (!b) return;
         b.className =
           v === cols
-            ? 'px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-sky-500 text-slate-950 transition-all'
-            : 'px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 transition-all';
+            ? 'px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-md font-mono text-[11px] sm:text-[10px] font-bold bg-sky-500 text-slate-950 transition-all'
+            : 'px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-md font-mono text-[11px] sm:text-[10px] font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 transition-all';
       });
 
       ILLUSTRATION_STYLES.forEach((st) => {
@@ -2771,13 +2843,33 @@
           copyTextToClipboard(hex, `Copied ${hex}`);
         }
       });
+      let touchHideTimer = null;
       container.addEventListener(
-        'touchmove',
+        'touchstart',
         (e) => {
+          clearTimeout(touchHideTimer);
           if (e.touches && e.touches[0]) update(e.touches[0].clientX);
         },
         { passive: true }
       );
+      container.addEventListener(
+        'touchmove',
+        (e) => {
+          clearTimeout(touchHideTimer);
+          if (e.touches && e.touches[0]) update(e.touches[0].clientX);
+        },
+        { passive: true }
+      );
+      const hideScrubSoon = () => {
+        clearTimeout(touchHideTimer);
+        touchHideTimer = setTimeout(() => {
+          playhead.classList.add('hidden');
+          tooltip.classList.add('hidden');
+          tooltip.classList.remove('flex');
+        }, 1200);
+      };
+      container.addEventListener('touchend', hideScrubSoon, { passive: true });
+      container.addEventListener('touchcancel', hideScrubSoon, { passive: true });
     }
 
     // ==================== GAME 2: 3 STILLS INTERACTION & TRIPTYCH ====================
@@ -2843,14 +2935,14 @@
           if (lockOv) lockOv.classList.add('hidden');
           if (label) label.classList.remove('hidden');
           btn.className = isActive
-            ? 'relative rounded-xl overflow-hidden aspect-video bg-[#070a0f] border-2 border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.22)] transition-all group text-left'
-            : 'relative rounded-xl overflow-hidden aspect-video bg-[#070a0f] border border-white/15 hover:border-sky-400/60 opacity-80 hover:opacity-100 transition-all group text-left';
+            ? 'relative rounded-xl overflow-hidden aspect-video min-h-[68px] sm:min-h-0 bg-[#070a0f] border-2 border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.22)] transition-all group text-left'
+            : 'relative rounded-xl overflow-hidden aspect-video min-h-[68px] sm:min-h-0 bg-[#070a0f] border border-white/15 hover:border-sky-400/60 opacity-80 hover:opacity-100 transition-all group text-left';
         } else {
           thumb.classList.add('still-locked-blur');
           if (lockOv) lockOv.classList.remove('hidden');
           if (label) label.classList.add('hidden');
           btn.className =
-            'relative rounded-xl overflow-hidden aspect-video bg-[#070a0f] border border-white/10 hover:border-amber-400/50 transition-all group text-left';
+            'relative rounded-xl overflow-hidden aspect-video min-h-[68px] sm:min-h-0 bg-[#070a0f] border border-white/10 hover:border-amber-400/50 transition-all group text-left';
         }
       }
 
@@ -3012,15 +3104,17 @@
         const mBtn = document.getElementById(`mobNavBtn${cap}`);
         const clsActive = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slate-950 shadow-sm';
         const clsIdle = 'px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white';
+        const mobActive = 'px-4 py-2 rounded-full text-xs font-semibold transition-all bg-white text-slate-950 shadow-sm';
+        const mobIdle = 'px-4 py-2 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white';
         if (dBtn) dBtn.className = active ? clsActive : clsIdle;
-        if (mBtn) mBtn.className = active ? clsActive : clsIdle;
+        if (mBtn) mBtn.className = active ? mobActive : mobIdle;
       });
 
       const dailyBtn = document.getElementById('dailyToggleBtn');
       if (dailyBtn) {
         dailyBtn.className = state.dailyActive
-          ? 'h-9 px-2.5 sm:px-3 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 flex items-center gap-1.5 transition-all active:scale-95'
-          : 'h-9 px-2.5 sm:px-3 rounded-full glass-pill hover:border-sky-400/45 text-slate-200 hover:text-white flex items-center gap-1.5 transition-all active:scale-95';
+          ? 'h-9 px-2 sm:px-3 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95'
+          : 'h-9 px-2 sm:px-3 rounded-full glass-pill hover:border-sky-400/45 text-slate-200 hover:text-white flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95';
       }
       updateDailyHeaderDots();
     }
@@ -4330,7 +4424,7 @@
       syncAllControlUI();
 
       if (val === 'aitheme') {
-        document.getElementById('aiThemeInput').focus();
+        document.getElementById('aiThemeInput').focus({ preventScroll: true });
         return;
       }
 
@@ -4378,7 +4472,7 @@
       if (!hidden) {
         document.getElementById('devPasscodeError').classList.add('hidden');
         document.getElementById('devPasscodeInput').value = '';
-        document.getElementById('devPasscodeInput').focus();
+        document.getElementById('devPasscodeInput').focus({ preventScroll: true });
       }
     }
 
@@ -4475,7 +4569,7 @@
       const effMode = getEffectiveGuessMode();
       if (e.key === '/' && effMode === 'search') {
         e.preventDefault();
-        document.getElementById('cinephileSearchInput').focus();
+        document.getElementById('cinephileSearchInput').focus({ preventScroll: true });
         return;
       }
 
@@ -4490,10 +4584,121 @@
       }
     });
 
+    // ==================== MOBILE KEYBOARD & VIEWPORT STABILITY ====================
+    function isKeyboardInputElement(el) {
+      if (!el || !el.tagName) return false;
+      const tag = el.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (tag === 'INPUT') {
+        const type = (el.type || 'text').toLowerCase();
+        return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(type);
+      }
+      return !!el.isContentEditable;
+    }
+
+    function isKeyboardInputActive() {
+      return isKeyboardInputElement(document.activeElement);
+    }
+
+    function initMobileKeyboardStability() {
+      let stableWidth = window.innerWidth;
+      let savedScrollY = window.scrollY;
+      let restoreTimer = null;
+      let inputSessionActive = false;
+      let focusedInsideDrawer = false;
+
+      const applyStableVh = () => {
+        document.documentElement.style.setProperty('--stable-vh', `${window.innerHeight}px`);
+      };
+      applyStableVh();
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth !== stableWidth) {
+          stableWidth = window.innerWidth;
+          if (!isKeyboardInputActive()) {
+            applyStableVh();
+          }
+        }
+      });
+
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          stableWidth = window.innerWidth;
+          if (!isKeyboardInputActive()) applyStableVh();
+        }, 250);
+      });
+
+      // Capture scroll position before focus shifts when user taps an input
+      const recordPreFocusScroll = (e) => {
+        if (!inputSessionActive && isKeyboardInputElement(e.target)) {
+          savedScrollY = window.scrollY;
+        }
+      };
+      document.addEventListener('pointerdown', recordPreFocusScroll, { passive: true, capture: true });
+      document.addEventListener('touchstart', recordPreFocusScroll, { passive: true, capture: true });
+
+      document.addEventListener('focusin', (e) => {
+        if (!isKeyboardInputElement(e.target)) return;
+        clearTimeout(restoreTimer);
+        if (!inputSessionActive) {
+          savedScrollY = window.scrollY;
+        }
+        inputSessionActive = true;
+        focusedInsideDrawer = !!(e.target.closest && e.target.closest('#settingsBackdrop'));
+      });
+
+      document.addEventListener('focusout', (e) => {
+        if (!isKeyboardInputElement(e.target)) return;
+        clearTimeout(restoreTimer);
+        restoreTimer = setTimeout(() => {
+          if (isKeyboardInputActive()) return;
+          const wasInsideDrawer = focusedInsideDrawer;
+          inputSessionActive = false;
+          focusedInsideDrawer = false;
+
+          if (window.innerWidth !== stableWidth) {
+            stableWidth = window.innerWidth;
+            applyStableVh();
+          }
+
+          if (!wasInsideDrawer) {
+            const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            const vvOffset = window.visualViewport ? window.visualViewport.offsetTop : 0;
+            if (window.scrollY > maxScroll || vvOffset > 0 || Math.abs(window.scrollY - savedScrollY) > 120) {
+              const targetY = Math.max(0, Math.min(savedScrollY, maxScroll));
+              window.scrollTo({ top: targetY, behavior: 'auto' });
+            }
+          }
+        }, 120);
+      });
+
+      // Dismiss search dropdowns cleanly when tapping outside on touch screens
+      document.addEventListener('pointerdown', (e) => {
+        const cineInput = document.getElementById('cinephileSearchInput');
+        const cineDd = document.getElementById('autocompleteDropdown');
+        if (cineDd && !cineDd.classList.contains('hidden')) {
+          if (!cineDd.contains(e.target) && e.target !== cineInput) {
+            cineDd.classList.add('hidden');
+          }
+        }
+        const bInput = document.getElementById('builderSearchInput');
+        const bDd = document.getElementById('builderSearchDropdown');
+        if (bDd && !bDd.classList.contains('hidden')) {
+          if (!bDd.contains(e.target) && e.target !== bInput) {
+            bDd.classList.add('hidden');
+          }
+        }
+      }, { passive: true });
+    }
+
     let resizeTimer;
+    let lastResizeWidth = window.innerWidth;
     window.addEventListener('resize', () => {
+      if (isKeyboardInputActive() && window.innerWidth === lastResizeWidth) return;
+      lastResizeWidth = window.innerWidth;
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
+        if (isKeyboardInputActive()) return;
         if (getActiveGameType() === 'palette' && state.rawSceneSlices.length > 0) {
           rerenderActivePaletteCanvas();
         }
