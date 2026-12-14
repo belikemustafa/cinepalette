@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>CinePalette — Palette &amp; 3 Stills Cinema Games</title>
 
   <!-- Typography: Plus Jakarta Sans, Space Grotesk & JetBrains Mono -->
@@ -110,11 +111,16 @@
                   box-shadow 0.2s ease;
     }
 
-    .glass-card:hover:not(:disabled) {
-      background: rgba(22, 32, 48, 0.84);
-      border-color: rgba(56, 189, 248, 0.42);
-      transform: translateY(-1px);
-      box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.78);
+    @media (hover: hover) and (pointer: fine) {
+      .glass-card:hover:not(:disabled) {
+        background: rgba(22, 32, 48, 0.84);
+        border-color: rgba(56, 189, 248, 0.42);
+        transform: translateY(-1px);
+        box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.78);
+      }
+    }
+    .glass-card:active:not(:disabled) {
+      transform: scale(0.985);
     }
 
     /* Ambient Backdrop Blur Overlay */
@@ -144,13 +150,17 @@
 
     /* Dominant Swatch Expanding Hex Chips */
     .tone-chip {
-      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .tone-chip .tone-hex {
       max-width: 0;
       opacity: 0;
       overflow: hidden;
-      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: max-width 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  margin-left 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .tone-chip:hover .tone-hex,
     .tone-chip:focus-visible .tone-hex {
@@ -271,15 +281,49 @@
 html {
   overflow-x: clip;
   overscroll-behavior-y: none;
+  scroll-padding-top: 84px;
 }
 body {
   overflow-x: clip;
   overflow-y: visible;
   overscroll-behavior-y: auto;
 }
+
+/* Keyboard focus & skip link accessibility */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background: #38bdf8;
+  color: #070a0f;
+  font-weight: 700;
+  font-size: 0.875rem;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: max(0.75rem, env(safe-area-inset-top));
+}
+
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body class="relative flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-100">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
 
   <!-- ==================== AMBIENT CINESPOTLE BOKEH BACKDROP ==================== -->
   <div aria-hidden="true" class="fixed inset-0 -z-20 pointer-events-none overflow-hidden">
@@ -382,7 +426,7 @@ body {
   </header>
 
   <!-- ==================== MAIN IMMERSIVE WORKSPACE ==================== -->
-  <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-6 flex flex-col justify-start sm:justify-center">
+  <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-6 flex flex-col justify-start sm:justify-center outline-none">
 
     <!-- ==================== UNIFIED GAME SCREENING VIEW (PALETTE & 3 STILLS) ==================== -->
     <div id="gameScreeningView" class="space-y-5 w-full">
@@ -1083,48 +1127,37 @@ body {
         </div>
       </div>
 
-      <!-- 8. Discreet Passcode-Protected Developer / Custom API Keys (Passcode: 1234) -->
+      <!-- 8. Optional Custom API Keys (Stored Locally Only) -->
       <div class="pt-6 mt-6 border-t border-white/[0.07] space-y-3">
-        <button onclick="toggleDevLockPanel()"
-                class="w-full flex items-center justify-between text-[11px] font-mono text-slate-500 hover:text-slate-300 transition-colors">
-          <span>🔒 Developer / Custom API Keys</span>
+        <button type="button" onclick="toggleDevLockPanel()"
+                aria-expanded="false" aria-controls="devKeysUnlockedBox" id="devLockToggleBtn"
+                class="w-full flex items-center justify-between text-[11px] font-mono text-slate-400 hover:text-slate-200 transition-colors">
+          <span>🔑 Custom API Keys (Optional)</span>
           <span id="devLockChevron">▸</span>
         </button>
 
-        <!-- Inline Passcode Prompt -->
-        <div id="devPasscodeBox" class="hidden space-y-2 rounded-xl bg-[#070a0f] border border-white/[0.08] p-3">
-          <div class="flex items-center gap-2">
-            <input id="devPasscodeInput" type="password" inputmode="numeric" maxlength="8"
-                   placeholder="Enter passcode"
-                   onkeydown="if(event.key==='Enter') verifyDevPasscode()"
-                   class="flex-1 bg-[#0e1522] border border-white/10 focus:border-sky-400 rounded-lg px-3 py-1.5 font-mono text-xs text-white outline-none" />
-            <button onclick="verifyDevPasscode()"
-                    class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white">
-              Unlock
-            </button>
-          </div>
-          <p id="devPasscodeError" class="hidden text-[11px] text-rose-400">Incorrect passcode.</p>
-        </div>
-
-        <!-- Unlocked Custom Overrides (Strictly Empty, Built-In Keys NEVER Displayed) -->
+        <!-- Custom Overrides (Stored Only in Local Browser Storage) -->
         <div id="devKeysUnlockedBox" class="hidden space-y-3 rounded-xl bg-[#070a0f] border border-sky-400/20 p-3.5 text-xs">
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            TMDB catalog requests route through the secure server proxy by default. Add your own keys below only if you want local overrides or AI hints/themes.
+          </p>
           <div class="space-y-1">
-            <label for="customTmdbInput" class="text-[10px] font-mono text-slate-400 block">CUSTOM TMDB API KEY</label>
+            <label for="customTmdbInput" class="text-[10px] font-mono text-slate-400 block">CUSTOM TMDB API KEY (OPTIONAL)</label>
             <input id="customTmdbInput" type="password" autocomplete="off"
-                   placeholder="Built-in key active (hidden)"
+                   placeholder="Using secure server proxy by default"
                    class="w-full bg-[#0e1522] border border-white/10 focus:border-sky-400 rounded-lg px-3 py-2 font-mono text-xs text-white placeholder-slate-500 outline-none" />
           </div>
           <div class="space-y-1">
-            <label for="customGeminiInput" class="text-[10px] font-mono text-slate-400 block">CUSTOM GEMINI API KEY</label>
+            <label for="customGeminiInput" class="text-[10px] font-mono text-slate-400 block">GEMINI API KEY (FOR AI HINTS &amp; THEMES)</label>
             <input id="customGeminiInput" type="password" autocomplete="off"
-                   placeholder="Built-in key active (hidden)"
+                   placeholder="Enter personal Gemini API key"
                    class="w-full bg-[#0e1522] border border-white/10 focus:border-sky-400 rounded-lg px-3 py-2 font-mono text-xs text-white placeholder-slate-500 outline-none" />
           </div>
           <div class="flex items-center justify-between gap-2 pt-1">
-            <button onclick="clearCustomOverrideKeys()" class="text-[11px] text-slate-400 hover:text-rose-300 transition-colors">
+            <button type="button" onclick="clearCustomOverrideKeys()" class="text-[11px] text-slate-400 hover:text-rose-300 transition-colors">
               Clear Overrides
             </button>
-            <button onclick="saveCustomOverrideKeys()" class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">
+            <button type="button" onclick="saveCustomOverrideKeys()" class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">
               Save Overrides
             </button>
           </div>
@@ -1136,14 +1169,17 @@ body {
   <!-- ==================== APPLICATION ENGINE ==================== -->
   <script>
     /**
-     * HIDDEN BUILT-IN KEY ACCESSOR
-     * Obfuscated internally; never printed, logged, or pre-filled in UI.
+     * SECURE API CONFIGURATION & SANITIZATION HELPERS
+     * TMDB requests default to the Cloudflare Pages Function proxy (/api/tmdb/*).
+     * Users may optionally supply personal override keys stored only in localStorage.
      */
-    const _TMDB_B64 = 'MTExNDYyNGJhMWZmMDU5MTk0NDE0YWE5YjBkY2Y5ZGQ=';
-    const TMDB_BASE = 'https://api.themoviedb.org/3';
+    const TMDB_PROXY_BASE = '/api/tmdb';
+    const TMDB_DIRECT_BASE = 'https://api.themoviedb.org/3';
     const TMDB_IMG = 'https://image.tmdb.org/t/p';
     const CACHE_VER = 'v4';
     const HIGH_RES_SLICE_COUNT = 900;
+    const PLACEHOLDER_POSTER =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='185' height='278' viewBox='0 0 185 278'%3E%3Crect width='185' height='278' fill='%230a0f17'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2338bdf8' font-family='sans-serif' font-size='18'%3EFilm%3C/text%3E%3C/svg%3E";
 
     const ILLUSTRATION_STYLES = [
       { id: 'barcode', label: 'Barcode', icon: '▮▮' },
@@ -1156,8 +1192,48 @@ body {
 
     const COLUMN_PRESETS = [24, 60, 150, 300, 600, 900];
 
-    function getActiveTmdbKey() {
-      return state.customTmdbKey || atob(_TMDB_B64);
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isValidTmdbPath(p) {
+      return typeof p === 'string' && /^\/[A-Za-z0-9._-]{4,120}\.(jpg|jpeg|png|webp)$/i.test(p);
+    }
+
+    function tmdbImageUrl(size, path, fallback = '') {
+      const safeSize = /^(w92|w154|w185|w300|w342|w500|w780|w1280|original)$/.test(size) ? size : 'w500';
+      return isValidTmdbPath(path) ? `${TMDB_IMG}/${safeSize}${path}` : fallback;
+    }
+
+    function sanitizeHttpUrl(raw) {
+      try {
+        const u = new URL(String(raw || ''));
+        return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function sanitizeHexColor(hex) {
+      return /^#[0-9a-fA-F]{6}$/.test(String(hex || '')) ? hex : '#38bdf8';
+    }
+
+    function tmdbUrl(path, queryParams = {}) {
+      const cleanPath = String(path || '').replace(/^\/+/, '');
+      const params = new URLSearchParams();
+      for (const [k, v] of Object.entries(queryParams)) {
+        if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+      }
+      if (state.customTmdbKey) {
+        params.set('api_key', state.customTmdbKey);
+        return `${TMDB_DIRECT_BASE}/${cleanPath}?${params.toString()}`;
+      }
+      return `${TMDB_PROXY_BASE}/${cleanPath}?${params.toString()}`;
     }
 
     function getActiveGeminiKey() {
@@ -1345,9 +1421,13 @@ body {
           ctx.fill();
         });
       }
+      const reducedMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
       renderOnce();
 
+      let rafId = null;
       function frame() {
+        rafId = null;
+        if (document.hidden || (reducedMotionQuery && reducedMotionQuery.matches)) return;
         if (state.ambientMotion) {
           orbs.forEach((orb) => {
             orb.x += orb.vx;
@@ -1359,9 +1439,27 @@ body {
           });
           renderOnce();
         }
-        requestAnimationFrame(frame);
+        rafId = requestAnimationFrame(frame);
       }
-      requestAnimationFrame(frame);
+
+      function scheduleFrame() {
+        if (!rafId && !document.hidden && !(reducedMotionQuery && reducedMotionQuery.matches)) {
+          rafId = requestAnimationFrame(frame);
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        } else {
+          scheduleFrame();
+        }
+      });
+      if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
+        reducedMotionQuery.addEventListener('change', scheduleFrame);
+      }
+      scheduleFrame();
     }
 
     function updateBackdropBlur(val) {
@@ -1452,7 +1550,12 @@ body {
       if (!container) return;
       const el = document.createElement('div');
       el.className = 'pointer-events-auto glass-panel rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center gap-2 animate-fade-up';
-      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span><span>${msg}</span>`;
+      const dot = document.createElement('span');
+      dot.className = 'w-2 h-2 rounded-full bg-sky-400 shrink-0';
+      const textSpan = document.createElement('span');
+      textSpan.textContent = String(msg ?? '');
+      el.appendChild(dot);
+      el.appendChild(textSpan);
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
@@ -1507,39 +1610,38 @@ body {
         } catch (e) {}
       }
 
-      const key = encodeURIComponent(getActiveTmdbKey());
-      const enBase = `api_key=${key}&with_original_language=en&include_adult=false`;
+      const enBase = { with_original_language: 'en', include_adult: 'false' };
       const endpoints = [];
 
       if (poolKey === 'hollywood600') {
         for (let p = 1; p <= 20; p++) {
-          endpoints.push(`${TMDB_BASE}/discover/movie?${enBase}&sort_by=vote_count.desc&vote_count.gte=1200&page=${p}`);
+          endpoints.push(tmdbUrl('discover/movie', { ...enBase, sort_by: 'vote_count.desc', 'vote_count.gte': 1200, page: p }));
         }
         for (let p = 1; p <= 12; p++) {
-          endpoints.push(`${TMDB_BASE}/discover/movie?${enBase}&sort_by=popularity.desc&vote_count.gte=800&page=${p}`);
+          endpoints.push(tmdbUrl('discover/movie', { ...enBase, sort_by: 'popularity.desc', 'vote_count.gte': 800, page: p }));
         }
       } else if (poolKey === 'worldindian') {
         const langs = ['hi', 'kn', 'ta', 'te', 'ml', 'ko', 'ja', 'fr', 'es', 'it'];
         langs.forEach((lang) => {
           for (let p = 1; p <= 3; p++) {
-            endpoints.push(`${TMDB_BASE}/discover/movie?api_key=${key}&with_original_language=${lang}&include_adult=false&sort_by=vote_count.desc&vote_count.gte=120&page=${p}`);
+            endpoints.push(tmdbUrl('discover/movie', { with_original_language: lang, include_adult: 'false', sort_by: 'vote_count.desc', 'vote_count.gte': 120, page: p }));
           }
         });
       } else if (poolKey === 'classics8090') {
         for (let p = 1; p <= 14; p++) {
-          endpoints.push(`${TMDB_BASE}/discover/movie?${enBase}&primary_release_date.gte=1980-01-01&primary_release_date.lte=1999-12-31&sort_by=vote_count.desc&vote_count.gte=600&page=${p}`);
+          endpoints.push(tmdbUrl('discover/movie', { ...enBase, 'primary_release_date.gte': '1980-01-01', 'primary_release_date.lte': '1999-12-31', sort_by: 'vote_count.desc', 'vote_count.gte': 600, page: p }));
         }
       } else if (poolKey === 'modern0010') {
         for (let p = 1; p <= 14; p++) {
-          endpoints.push(`${TMDB_BASE}/discover/movie?${enBase}&primary_release_date.gte=2000-01-01&primary_release_date.lte=2019-12-31&sort_by=vote_count.desc&vote_count.gte=1200&page=${p}`);
+          endpoints.push(tmdbUrl('discover/movie', { ...enBase, 'primary_release_date.gte': '2000-01-01', 'primary_release_date.lte': '2019-12-31', sort_by: 'vote_count.desc', 'vote_count.gte': 1200, page: p }));
         }
       } else if (poolKey === 'cinema2020s') {
         for (let p = 1; p <= 12; p++) {
-          endpoints.push(`${TMDB_BASE}/discover/movie?${enBase}&primary_release_date.gte=2020-01-01&sort_by=popularity.desc&vote_count.gte=400&page=${p}`);
+          endpoints.push(tmdbUrl('discover/movie', { ...enBase, 'primary_release_date.gte': '2020-01-01', sort_by: 'popularity.desc', 'vote_count.gte': 400, page: p }));
         }
       } else if (poolKey === 'scifithriller') {
         for (let p = 1; p <= 14; p++) {
-          endpoints.push(`${TMDB_BASE}/discover/movie?${enBase}&with_genres=878,53&sort_by=vote_count.desc&vote_count.gte=900&page=${p}`);
+          endpoints.push(tmdbUrl('discover/movie', { ...enBase, with_genres: '878,53', sort_by: 'vote_count.desc', 'vote_count.gte': 900, page: p }));
         }
       }
 
@@ -1588,7 +1690,10 @@ body {
     // ==================== GOOGLE AI SEARCH GROUNDING (GEMINI) ====================
     async function callGeminiWithSearch(userQuery, systemInstructionText) {
       const apiKey = getActiveGeminiKey();
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+      if (!apiKey) {
+        throw new Error('Gemini API key not configured');
+      }
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const payload = {
         contents: [{ parts: [{ text: userQuery }] }],
@@ -1660,11 +1765,10 @@ body {
         const match = cleaned.match(/\[[\s\S]*\]/);
         const titles = JSON.parse(match ? match[0] : cleaned);
 
-        const key = encodeURIComponent(getActiveTmdbKey());
         const resolved = await Promise.all(
           titles.slice(0, 18).map(async (title) => {
             try {
-              const r = await fetch(`${TMDB_BASE}/search/movie?api_key=${key}&query=${encodeURIComponent(title)}&include_adult=false`);
+              const r = await fetch(tmdbUrl('search/movie', { query: title, include_adult: 'false' }));
               const d = await r.json();
               const hit = (d.results || []).find((m) => m.backdrop_path) || (d.results || [])[0];
               if (hit && hit.backdrop_path) {
@@ -1703,8 +1807,9 @@ body {
     const STILL_DIFF_LABELS = ['HARD', 'MED-HARD', 'MEDIUM'];
 
     async function fetchEnrichedMovieDetails(movieId) {
-      const key = encodeURIComponent(getActiveTmdbKey());
-      const url = `${TMDB_BASE}/movie/${movieId}?api_key=${key}&append_to_response=images,credits&include_image_language=null,en`;
+      const safeId = parseInt(movieId, 10);
+      if (!Number.isInteger(safeId) || safeId <= 0) throw new Error('Invalid movie id');
+      const url = tmdbUrl(`movie/${safeId}`, { append_to_response: 'images,credits', include_image_language: 'null,en' });
       const res = await fetch(url);
       if (!res.ok) throw new Error('TMDB detail failed');
       const data = await res.json();
@@ -2002,6 +2107,7 @@ body {
       };
 
       const apiKey = getActiveGeminiKey();
+      if (!apiKey) return null;
       const models = ['gemini-2.5-flash', 'gemini-3-flash-preview'];
       const deadline = Date.now() + timeoutMs;
 
@@ -2012,7 +2118,7 @@ body {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), remaining);
         try {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const res = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2676,7 +2782,8 @@ body {
     function renderDominantSwatches(swatches) {
       const row = document.getElementById('dominantSwatchesRow');
       row.innerHTML = '';
-      swatches.forEach((hex) => {
+      swatches.forEach((rawHex) => {
+        const hex = sanitizeHexColor(rawHex);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.onclick = () => copyTextToClipboard(hex, `Copied ${hex}`);
@@ -2684,7 +2791,7 @@ body {
         btn.className = 'tone-chip h-8 sm:h-7 px-2.5 sm:px-2 rounded-full bg-[#070a0f]/80 border border-white/12 hover:border-white/30 flex items-center cursor-pointer active:scale-95';
         btn.innerHTML = `
           <span class="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0" style="background-color:${hex}"></span>
-          <span class="tone-hex font-mono text-[10px] font-semibold text-slate-200">${hex}</span>
+          <span class="tone-hex font-mono text-[10px] font-semibold text-slate-200">${escapeHtml(hex)}</span>
         `;
         row.appendChild(btn);
       });
@@ -2893,7 +3000,7 @@ body {
 
       // Focused 16:9 Main Still Image with smooth crossfade
       const mainImg = document.getElementById('activeStillImg');
-      const targetUrl = `${TMDB_IMG}/w1280${stills[activeIdx]}`;
+      const targetUrl = tmdbImageUrl('w1280', stills[activeIdx], PLACEHOLDER_POSTER);
       if (mainImg.dataset.src !== targetUrl) {
         mainImg.style.opacity = '0';
         mainImg.dataset.src = targetUrl;
@@ -2931,7 +3038,7 @@ body {
         const label = document.getElementById(`stillLabel_${i}`);
 
         const path = stills[i] || stills[0];
-        const thumbUrl = `${TMDB_IMG}/w500${path}`;
+        const thumbUrl = tmdbImageUrl('w500', path, PLACEHOLDER_POSTER);
         if (thumb.dataset.src !== thumbUrl) {
           thumb.dataset.src = thumbUrl;
           thumb.src = thumbUrl;
@@ -2986,12 +3093,13 @@ body {
         document.getElementById('triptychBtnText').textContent = 'Focused View';
         tripGrid.innerHTML = '';
         stills.forEach((p, idx) => {
+          const safeStillUrl = tmdbImageUrl('w780', p, PLACEHOLDER_POSTER);
           const card = document.createElement('button');
           card.type = 'button';
           card.onclick = () => openStillLightbox(idx);
           card.className = 'cinema-frame relative aspect-video group overflow-hidden text-left';
           card.innerHTML = `
-            <img src="${TMDB_IMG}/w780${p}" alt="Still ${idx + 1}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <img src="${escapeHtml(safeStillUrl)}" alt="Still ${idx + 1}" referrerpolicy="no-referrer" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
             <span class="absolute bottom-2 left-2.5 font-mono text-[10px] font-bold text-white">STILL ${idx + 1} · ${STILL_DIFF_LABELS[idx] || 'MEDIUM'}</span>
           `;
@@ -3330,17 +3438,19 @@ body {
 
       if (state.challengeSession) {
         try {
-          const key = encodeURIComponent(getActiveTmdbKey());
-          const r = await fetch(`${TMDB_BASE}/movie/${correctMovie.id}/similar?api_key=${key}&page=1`);
-          const d = await r.json();
-          distractors = (d.results || [])
-            .filter((m) => m.id !== correctMovie.id && m.title)
-            .slice(0, 8)
-            .map((m) => ({
-              id: m.id,
-              title: m.title,
-              year: (m.release_date || '').slice(0, 4) || 'N/A'
-            }));
+          const safeCorrectId = parseInt(correctMovie.id, 10);
+          if (Number.isInteger(safeCorrectId) && safeCorrectId > 0) {
+            const r = await fetch(tmdbUrl(`movie/${safeCorrectId}/similar`, { page: 1 }));
+            const d = await r.json();
+            distractors = (d.results || [])
+              .filter((m) => m.id !== correctMovie.id && m.title)
+              .slice(0, 8)
+              .map((m) => ({
+                id: m.id,
+                title: m.title,
+                year: (m.release_date || '').slice(0, 4) || 'N/A'
+              }));
+          }
         } catch (e) {}
       }
 
@@ -3370,9 +3480,9 @@ body {
             <kbd class="w-7 h-7 rounded-lg bg-[#070a0f]/90 group-hover:bg-sky-500/20 border border-white/10 group-hover:border-sky-400/40 font-mono text-xs font-bold text-slate-400 group-hover:text-sky-300 flex items-center justify-center shrink-0 transition-colors">
               ${idx + 1}
             </kbd>
-            <span class="font-semibold text-sm sm:text-base text-white truncate">${opt.title}</span>
+            <span class="font-semibold text-sm sm:text-base text-white truncate">${escapeHtml(opt.title)}</span>
           </div>
-          <span class="font-mono text-xs text-slate-400 shrink-0">${opt.year || '—'}</span>
+          <span class="font-mono text-xs text-slate-400 shrink-0">${escapeHtml(opt.year || '—')}</span>
         `;
         grid.appendChild(btn);
       });
@@ -3401,8 +3511,7 @@ body {
 
       state.searchDebounce = setTimeout(async () => {
         try {
-          const key = encodeURIComponent(getActiveTmdbKey());
-          const r = await fetch(`${TMDB_BASE}/search/movie?api_key=${key}&query=${encodeURIComponent(q)}&include_adult=false`);
+          const r = await fetch(tmdbUrl('search/movie', { query: q, include_adult: 'false' }));
           const d = await r.json();
           const hits = (d.results || []).slice(0, 6);
           if (!hits.length) {
@@ -3413,7 +3522,7 @@ body {
           dd.innerHTML = '';
           hits.forEach((m) => {
             const yr = (m.release_date || '').slice(0, 4) || 'N/A';
-            const thumb = m.poster_path ? `${TMDB_IMG}/w92${m.poster_path}` : '';
+            const thumb = tmdbImageUrl('w92', m.poster_path);
             const row = document.createElement('button');
             row.type = 'button';
             row.onclick = () => {
@@ -3424,10 +3533,10 @@ body {
             row.className = 'w-full px-3.5 py-2.5 hover:bg-white/[0.06] text-left flex items-center justify-between gap-3 transition-colors';
             row.innerHTML = `
               <div class="flex items-center gap-2.5 min-w-0">
-                ${thumb ? `<img src="${thumb}" alt="" class="w-6 h-9 rounded object-cover bg-slate-900 shrink-0" />` : `<div class="w-6 h-9 rounded bg-slate-800 shrink-0"></div>`}
-                <span class="text-xs sm:text-sm font-medium text-white truncate">${m.title}</span>
+                ${thumb ? `<img src="${escapeHtml(thumb)}" alt="" referrerpolicy="no-referrer" class="w-6 h-9 rounded object-cover bg-slate-900 shrink-0" />` : `<div class="w-6 h-9 rounded bg-slate-800 shrink-0"></div>`}
+                <span class="text-xs sm:text-sm font-medium text-white truncate">${escapeHtml(m.title)}</span>
               </div>
-              <span class="font-mono text-xs text-slate-400 shrink-0">${yr}</span>
+              <span class="font-mono text-xs text-slate-400 shrink-0">${escapeHtml(yr)}</span>
             `;
             dd.appendChild(row);
           });
@@ -3511,20 +3620,23 @@ body {
           'You are a cinematography expert. Give a 2-sentence spoiler-free clue about the visual mood, framing, lighting, and color grading of this film. STRICT RULE: NEVER mention the film title, character names, actor names, or sequel numbers.';
         const q = `Describe the cinematography, visual atmosphere, and color grading of "${d.title}" (${d.year}) directed by ${d.director}.`;
         const { text, sources } = await callGeminiWithSearch(q, sys);
-        content.innerHTML = `<span class="font-mono text-[10px] text-sky-400 uppercase mr-1.5">✨ AI Hint</span>${text}`;
+        content.innerHTML = `<span class="font-mono text-[10px] text-sky-400 uppercase mr-1.5">✨ AI Hint</span>${escapeHtml(text)}`;
 
-        if (sources.length) {
+        const safeSources = sources
+          .map((s) => ({ uri: sanitizeHttpUrl(s.uri), title: s.title }))
+          .filter((s) => s.uri && s.title);
+        if (safeSources.length) {
           sourcesEl.classList.remove('hidden');
           sourcesEl.innerHTML =
             `<span>Sources:</span>` +
-            sources
+            safeSources
               .slice(0, 2)
-              .map((s) => `<a href="${s.uri}" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-300 truncate max-w-[160px]">${s.title}</a>`)
+              .map((s) => `<a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-300 truncate max-w-[160px]">${escapeHtml(s.title)}</a>`)
               .join(' • ');
         }
         playSound('hint');
       } catch (e) {
-        content.innerHTML = `<span class="font-mono text-[10px] text-sky-400 uppercase mr-1.5">Clue</span>Released in ${d.year} (${d.genres}), photographed by ${d.cinematographer} and directed by ${d.director}.`;
+        content.innerHTML = `<span class="font-mono text-[10px] text-sky-400 uppercase mr-1.5">Clue</span>Released in ${escapeHtml(d.year)} (${escapeHtml(d.genres)}), photographed by ${escapeHtml(d.cinematographer)} and directed by ${escapeHtml(d.director)}.`;
         playSound('hint');
       } finally {
         btn.innerHTML = `<span>✓ Hint Used</span>`;
@@ -3632,9 +3744,7 @@ body {
       }
 
       const posterEl = document.getElementById('revealPosterImg');
-      posterEl.src = d.poster_path
-        ? `${TMDB_IMG}/w342${d.poster_path}`
-        : 'https://placehold.co/342x513/0a0f17/38bdf8?text=No+Poster';
+      posterEl.src = tmdbImageUrl('w342', d.poster_path, PLACEHOLDER_POSTER);
 
       document.getElementById('revealMetaLine').textContent = `${d.year} • ${d.runtime} • ${d.genres}`;
       document.getElementById('revealTitle').textContent = correct.title;
@@ -3834,8 +3944,8 @@ body {
         row.innerHTML = `
           <div class="flex items-center gap-2 min-w-0">
             <span>${em}</span>
-            <span class="font-semibold text-white truncate">${idx + 1}. ${r.title}</span>
-            <span class="font-mono text-slate-500">(${r.year})</span>
+            <span class="font-semibold text-white truncate">${idx + 1}. ${escapeHtml(r.title)}</span>
+            <span class="font-mono text-slate-500">(${escapeHtml(r.year)})</span>
           </div>
           <span class="font-mono font-bold ${r.points ? 'text-amber-300' : 'text-slate-500'} shrink-0">+${r.points}</span>
         `;
@@ -3913,8 +4023,7 @@ body {
 
       state.builderSearchDebounce = setTimeout(async () => {
         try {
-          const key = encodeURIComponent(getActiveTmdbKey());
-          const r = await fetch(`${TMDB_BASE}/search/movie?api_key=${key}&query=${encodeURIComponent(q)}&include_adult=false`);
+          const r = await fetch(tmdbUrl('search/movie', { query: q, include_adult: 'false' }));
           const d = await r.json();
           const hits = (d.results || []).filter((m) => m.backdrop_path || m.poster_path).slice(0, 7);
           if (!hits.length) {
@@ -3925,7 +4034,7 @@ body {
           dd.innerHTML = '';
           hits.forEach((m) => {
             const yr = (m.release_date || '').slice(0, 4) || 'N/A';
-            const thumb = m.poster_path ? `${TMDB_IMG}/w92${m.poster_path}` : '';
+            const thumb = tmdbImageUrl('w92', m.poster_path);
             const added = state.builderMovies.some((b) => b.id === m.id);
             const row = document.createElement('button');
             row.type = 'button';
@@ -3946,10 +4055,10 @@ body {
             }`;
             row.innerHTML = `
               <div class="flex items-center gap-3 min-w-0">
-                ${thumb ? `<img src="${thumb}" alt="" class="w-7 h-10 rounded object-cover bg-slate-900 shrink-0" />` : `<div class="w-7 h-10 rounded bg-slate-800 shrink-0"></div>`}
+                ${thumb ? `<img src="${escapeHtml(thumb)}" alt="" referrerpolicy="no-referrer" class="w-7 h-10 rounded object-cover bg-slate-900 shrink-0" />` : `<div class="w-7 h-10 rounded bg-slate-800 shrink-0"></div>`}
                 <div class="min-w-0">
-                  <span class="text-sm font-semibold text-white block truncate">${m.title}</span>
-                  <span class="font-mono text-[11px] text-slate-400">${yr}</span>
+                  <span class="text-sm font-semibold text-white block truncate">${escapeHtml(m.title)}</span>
+                  <span class="font-mono text-[11px] text-slate-400">${escapeHtml(yr)}</span>
                 </div>
               </div>
               <span class="text-xs font-mono ${added ? 'text-emerald-400' : 'text-sky-400'} shrink-0">
@@ -4028,9 +4137,8 @@ body {
             <span class="text-[11px] text-slate-500">${i === 0 ? 'Search above to add' : 'Optional'}</span>
           `;
         } else {
-          const posterUrl = movie.poster_path
-            ? `${TMDB_IMG}/w185${movie.poster_path}`
-            : 'https://placehold.co/185x278/0a0f17/38bdf8?text=Film';
+          const safeMovieId = parseInt(movie.id, 10) || 0;
+          const posterUrl = tmdbImageUrl('w185', movie.poster_path, PLACEHOLDER_POSTER);
 
           let previewMarkup = '';
           if (state.builderGameType === 'stills') {
@@ -4038,18 +4146,19 @@ body {
             previewMarkup = `
               <div class="grid grid-cols-3 gap-1.5">
                 ${[0, 1, 2]
-                  .map((si) =>
-                    st[si]
-                      ? `<img src="${TMDB_IMG}/w300${st[si]}" alt="" class="w-full aspect-video rounded-md object-cover bg-slate-900 border border-white/10" />`
-                      : `<div class="w-full aspect-video rounded-md bg-white/[0.05] animate-pulse"></div>`
-                  )
+                  .map((si) => {
+                    const stillUrl = tmdbImageUrl('w300', st[si]);
+                    return stillUrl
+                      ? `<img src="${escapeHtml(stillUrl)}" alt="" referrerpolicy="no-referrer" class="w-full aspect-video rounded-md object-cover bg-slate-900 border border-white/10" />`
+                      : `<div class="w-full aspect-video rounded-md bg-white/[0.05] animate-pulse"></div>`;
+                  })
                   .join('')}
               </div>
             `;
           } else {
             previewMarkup = `
               <div class="h-11 w-full rounded-lg overflow-hidden bg-[#05070b] border border-white/[0.08]">
-                <canvas id="builderMiniCanvas_${movie.id}" class="w-full h-full block"></canvas>
+                <canvas id="builderMiniCanvas_${safeMovieId}" class="w-full h-full block"></canvas>
               </div>
             `;
           }
@@ -4057,19 +4166,21 @@ body {
           card.className = 'rounded-2xl bg-[#0b111b]/90 border border-white/10 p-3.5 flex flex-col justify-between gap-3 animate-fade-up relative';
           card.innerHTML = `
             <div class="flex items-start gap-3">
-              <img src="${posterUrl}" alt="${movie.title}" class="w-11 h-16 rounded-lg object-cover bg-slate-900 border border-white/10 shrink-0" />
+              <img src="${escapeHtml(posterUrl)}" alt="${escapeHtml(movie.title)}" referrerpolicy="no-referrer" class="w-11 h-16 rounded-lg object-cover bg-slate-900 border border-white/10 shrink-0" />
               <div class="min-w-0 flex-1 pr-6">
                 <span class="text-[10px] font-mono text-sky-400">FILM ${i + 1}</span>
-                <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${movie.title}</h3>
-                <span class="font-mono text-[11px] text-slate-400">${movie.year}</span>
+                <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${escapeHtml(movie.title)}</h3>
+                <span class="font-mono text-[11px] text-slate-400">${escapeHtml(movie.year)}</span>
               </div>
-              <button type="button" onclick="removeMovieFromChallengeBuilder(${movie.id})" title="Remove movie"
+              <button type="button" data-remove-movie="${safeMovieId}" title="Remove movie" aria-label="Remove ${escapeHtml(movie.title)}"
                       class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white/[0.06] hover:bg-rose-500/25 text-slate-400 hover:text-rose-200 text-xs flex items-center justify-center transition-colors">
                 ✕
               </button>
             </div>
             ${previewMarkup}
           `;
+          const rmBtn = card.querySelector('[data-remove-movie]');
+          if (rmBtn) rmBtn.addEventListener('click', () => removeMovieFromChallengeBuilder(movie.id));
         }
         grid.appendChild(card);
 
@@ -4105,12 +4216,18 @@ body {
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const parsed = JSON.parse(new TextDecoder().decode(bytes));
         if (parsed && Array.isArray(parsed.ids) && parsed.ids.length >= 1 && parsed.ids.length <= 3) {
-          const validIds = parsed.ids.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0);
+          const validIds = parsed.ids
+            .map((n) => parseInt(n, 10))
+            .filter((n) => Number.isInteger(n) && n > 0 && n < 1000000000);
           if (!validIds.length) return null;
           const presetStills = Array.isArray(parsed.s)
             ? parsed.s.map((arr) =>
                 Array.isArray(arr)
-                  ? arr.filter((p) => typeof p === 'string' && p.length > 4).map((p) => (p.startsWith('/') ? p : `/${p}`)).slice(0, 3)
+                  ? arr
+                      .filter((p) => typeof p === 'string')
+                      .map((p) => (p.startsWith('/') ? p : `/${p}`))
+                      .filter((p) => isValidTmdbPath(p))
+                      .slice(0, 3)
                   : []
               )
             : null;
@@ -4265,29 +4382,30 @@ body {
 
       cs.results.forEach((r, idx) => {
         const em = r.status === 'clean' ? '🟩' : r.status === 'hint' ? '🟨' : '🟥';
-        const poster = r.poster_path
-          ? `${TMDB_IMG}/w185${r.poster_path}`
-          : 'https://placehold.co/185x278/0a0f17/38bdf8?text=Film';
+        const poster = tmdbImageUrl('w185', r.poster_path, PLACEHOLDER_POSTER);
 
         const visualStrip =
           cs.gameType === 'stills' && r.miniStills
             ? `<div class="grid grid-cols-3 gap-1.5">${r.miniStills
-                .map((p) => `<img src="${TMDB_IMG}/w300${p}" alt="" class="w-full aspect-video rounded object-cover border border-white/10" />`)
+                .map((p) => {
+                  const safeStill = tmdbImageUrl('w300', p, PLACEHOLDER_POSTER);
+                  return `<img src="${escapeHtml(safeStill)}" alt="" referrerpolicy="no-referrer" class="w-full aspect-video rounded object-cover border border-white/10" />`;
+                })
                 .join('')}</div>`
             : `<div class="h-7 w-full rounded-md overflow-hidden bg-[#05070b] border border-white/[0.07]"><canvas id="scoreMiniCanvas_${idx}" class="w-full h-full block"></canvas></div>`;
 
         const card = document.createElement('div');
         card.className = 'rounded-2xl bg-[#070a0f]/85 border border-white/[0.08] p-3 flex items-center gap-3.5';
         card.innerHTML = `
-          <img src="${poster}" alt="${r.title}" class="w-11 h-16 rounded-lg object-cover bg-slate-900 border border-white/10 shrink-0" />
+          <img src="${escapeHtml(poster)}" alt="${escapeHtml(r.title)}" referrerpolicy="no-referrer" class="w-11 h-16 rounded-lg object-cover bg-slate-900 border border-white/10 shrink-0" />
           <div class="flex-1 min-w-0 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span>${em}</span>
-                <span class="text-sm font-bold text-white truncate">${r.title}</span>
-                <span class="font-mono text-[11px] text-slate-400 shrink-0">(${r.year})</span>
+                <span class="text-sm font-bold text-white truncate">${escapeHtml(r.title)}</span>
+                <span class="font-mono text-[11px] text-slate-400 shrink-0">(${escapeHtml(r.year)})</span>
               </div>
-              <span class="font-mono text-xs font-bold ${r.points ? 'text-amber-300' : 'text-slate-500'} shrink-0">+${r.points}</span>
+              <span class="font-mono text-xs font-bold ${r.points ? 'text-amber-300' : 'text-slate-500'} shrink-0">+${Number(r.points) || 0}</span>
             </div>
             ${visualStrip}
           </div>
@@ -4465,40 +4583,19 @@ body {
       await loadMoviePool(state.poolKey, true);
     }
 
-    // Discreet Passcode-Locked Developer API Keys Panel (Passcode: 1234)
+    // Optional Custom API Keys Panel (Local Override Only)
     function toggleDevLockPanel() {
       const chev = document.getElementById('devLockChevron');
-      const passBox = document.getElementById('devPasscodeBox');
       const unlockedBox = document.getElementById('devKeysUnlockedBox');
-
-      if (state.devUnlocked) {
-        const hidden = unlockedBox.classList.toggle('hidden');
-        chev.textContent = hidden ? '▸' : '▾';
-        return;
-      }
-
-      const hidden = passBox.classList.toggle('hidden');
-      chev.textContent = hidden ? '▸' : '▾';
+      const toggleBtn = document.getElementById('devLockToggleBtn');
+      const hidden = unlockedBox.classList.toggle('hidden');
+      if (chev) chev.textContent = hidden ? '▸' : '▾';
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
       if (!hidden) {
-        document.getElementById('devPasscodeError').classList.add('hidden');
-        document.getElementById('devPasscodeInput').value = '';
-        document.getElementById('devPasscodeInput').focus({ preventScroll: true });
-      }
-    }
-
-    function verifyDevPasscode() {
-      const val = document.getElementById('devPasscodeInput').value.trim();
-      if (val === '1234') {
-        state.devUnlocked = true;
-        document.getElementById('devPasscodeBox').classList.add('hidden');
-        document.getElementById('devKeysUnlockedBox').classList.remove('hidden');
-        // Inputs remain empty so built-in keys are never exposed
-        document.getElementById('customTmdbInput').value = '';
-        document.getElementById('customGeminiInput').value = '';
-        playSound('hint');
-      } else {
-        document.getElementById('devPasscodeError').classList.remove('hidden');
-        playSound('wrong');
+        const tInp = document.getElementById('customTmdbInput');
+        const gInp = document.getElementById('customGeminiInput');
+        if (tInp) tInp.value = '';
+        if (gInp) gInp.value = '';
       }
     }
 
@@ -4529,7 +4626,7 @@ body {
         localStorage.removeItem('cp_ov_t');
         localStorage.removeItem('cp_ov_g');
       } catch (e) {}
-      showToast('Reverted to built-in hidden keys');
+      showToast('Cleared overrides; using secure server proxy');
     }
 
     // ==================== PRNG, KEYBOARD SHORTCUTS & RESIZE ====================
