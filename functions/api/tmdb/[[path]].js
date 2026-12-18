@@ -33,7 +33,8 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
       'Cross-Origin-Resource-Policy': 'same-origin',
-      'Cache-Control': status === 200 ? 'public, max-age=300' : 'no-store',
+      'Cache-Control': status >= 200 && status < 300 ? 'public, max-age=300' : 'no-store',
+      'Vary': 'Sec-Fetch-Site, Origin',
       ...extraHeaders,
     },
   });
@@ -46,10 +47,21 @@ export async function onRequest(context) {
     return jsonResponse({ error: 'Method not allowed' }, 405, { Allow: 'GET' });
   }
 
-  // Isolate proxy to same-origin / same-site navigation & fetches
+  if (request.url.length > 2048) {
+    return jsonResponse({ error: 'Request URI too long' }, 414);
+  }
+
+  const incomingUrl = new URL(request.url);
+
+  // Isolate proxy to same-origin navigation & fetches
   const fetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
-  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'same-site' && fetchSite !== 'none') {
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
     return jsonResponse({ error: 'Cross-site requests are not permitted' }, 403);
+  }
+
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== incomingUrl.origin) {
+    return jsonResponse({ error: 'Cross-origin requests are not permitted' }, 403);
   }
 
   const apiKey = (env && env.TMDB_API_KEY ? String(env.TMDB_API_KEY) : '').trim();
@@ -67,11 +79,14 @@ export async function onRequest(context) {
     return jsonResponse({ error: 'Endpoint not allowed' }, 404);
   }
 
-  const incomingUrl = new URL(request.url);
   const upstreamUrl = new URL(`${TMDB_API_ORIGIN}/${cleanPath}`);
   upstreamUrl.searchParams.set('api_key', apiKey);
 
+  let paramCount = 0;
   for (const [k, v] of incomingUrl.searchParams.entries()) {
+    if (++paramCount > 30) {
+      return jsonResponse({ error: 'Too many query parameters' }, 400);
+    }
     if (!ALLOWED_PARAMS.has(k)) continue;
     const val = String(v).slice(0, 120);
     if (k === 'page') {
@@ -96,6 +111,8 @@ export async function onRequest(context) {
     const upstreamRes = await fetch(upstreamUrl.toString(), {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '300-599': 0 } },
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!upstreamRes.ok) {
@@ -110,6 +127,7 @@ export async function onRequest(context) {
         'X-Content-Type-Options': 'nosniff',
         'Cross-Origin-Resource-Policy': 'same-origin',
         'Cache-Control': 'public, max-age=300',
+        'Vary': 'Sec-Fetch-Site, Origin',
       },
     });
   } catch (_) {

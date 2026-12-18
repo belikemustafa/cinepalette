@@ -993,7 +993,7 @@ body {
 
           <!-- AI Curated Theme Panel -->
           <div id="settingsAIThemeBox" class="hidden rounded-2xl bg-[#070a0f]/90 border border-sky-400/25 p-3.5 space-y-2.5">
-            <input id="aiThemeInput" type="text"
+            <input id="aiThemeInput" type="text" maxlength="120"
                    placeholder="e.g. Roger Deakins films, Neon Cyberpunk, 90s Noir..."
                    onkeydown="if(event.key==='Enter') generateAIThemePool()"
                    class="w-full bg-[#0d1420] border border-white/10 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none" />
@@ -1740,13 +1740,13 @@ body {
 
     function quickAITheme(promptText) {
       const inp = document.getElementById('aiThemeInput');
-      if (inp) inp.value = promptText;
+      if (inp) inp.value = String(promptText || '').slice(0, 120);
       generateAIThemePool();
     }
 
     async function generateAIThemePool() {
       const inp = document.getElementById('aiThemeInput');
-      const query = inp ? inp.value.trim() : '';
+      const query = inp ? inp.value.trim().slice(0, 120) : '';
       if (!query) {
         showToast('Enter a theme or director prompt first');
         return;
@@ -1762,8 +1762,9 @@ body {
           'You are a cinema curator. Return ONLY a pure JSON array of 16 acclaimed feature film titles matching the theme. No markdown fences or years—just ["Film 1", "Film 2"].';
         const { text } = await callGeminiWithSearch(`Find 16 visually iconic films for: "${query}"`, sys);
         const cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
-        const match = cleaned.match(/\[[\s\S]*\]/);
-        const titles = JSON.parse(match ? match[0] : cleaned);
+        const arrStart = cleaned.indexOf('[');
+        const arrEnd = cleaned.lastIndexOf(']');
+        const titles = JSON.parse(arrStart !== -1 && arrEnd > arrStart ? cleaned.slice(arrStart, arrEnd + 1) : cleaned);
 
         const resolved = await Promise.all(
           titles.slice(0, 18).map(async (title) => {
@@ -3750,7 +3751,10 @@ body {
       document.getElementById('revealTitle').textContent = correct.title;
       document.getElementById('revealDirector').textContent = d.director;
       document.getElementById('revealCinematographer').textContent = d.cinematographer;
-      document.getElementById('revealTmdbLink').href = `https://www.themoviedb.org/movie/${correct.id}`;
+      const safeTmdbId = parseInt(correct.id, 10) || '';
+      document.getElementById('revealTmdbLink').href = safeTmdbId
+        ? `https://www.themoviedb.org/movie/${safeTmdbId}`
+        : 'https://www.themoviedb.org/';
 
       const nextLabel = document.getElementById('nextRoundBtnText');
       if (state.challengeSession && state.challengeSession.index >= state.challengeSession.movieIds.length - 1) {
@@ -3919,7 +3923,7 @@ body {
       document.getElementById('revealSection').classList.add('hidden');
       document.getElementById('dailySummarySection').classList.remove('hidden');
 
-      const total = track.results.reduce((a, r) => a + r.points, 0);
+      const total = track.results.reduce((a, r) => a + (Number(r.points) || 0), 0);
       const solved = track.results.filter((r) => r.status !== 'miss').length;
       const hints = track.results.filter((r) => r.status === 'hint').length;
 
@@ -3939,6 +3943,7 @@ body {
       rows.innerHTML = '';
       track.results.forEach((r, idx) => {
         const em = r.status === 'clean' ? '🟩' : r.status === 'hint' ? '🟨' : '🟥';
+        const pts = Number(r.points) || 0;
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between rounded-xl bg-[#070a0f]/80 border border-white/[0.07] px-3.5 py-2 text-xs';
         row.innerHTML = `
@@ -3947,7 +3952,7 @@ body {
             <span class="font-semibold text-white truncate">${idx + 1}. ${escapeHtml(r.title)}</span>
             <span class="font-mono text-slate-500">(${escapeHtml(r.year)})</span>
           </div>
-          <span class="font-mono font-bold ${r.points ? 'text-amber-300' : 'text-slate-500'} shrink-0">+${r.points}</span>
+          <span class="font-mono font-bold ${pts ? 'text-amber-300' : 'text-slate-500'} shrink-0">+${pts}</span>
         `;
         rows.appendChild(row);
       });
@@ -4199,6 +4204,13 @@ body {
       if (box) box.classList.add('hidden');
     }
 
+    function sanitizeChallengeName(raw) {
+      return String(raw || '')
+        .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C]/g, '')
+        .trim()
+        .slice(0, 24);
+    }
+
     function encodeChallengePayload(obj) {
       const json = JSON.stringify(obj);
       const bytes = new TextEncoder().encode(json);
@@ -4208,6 +4220,7 @@ body {
     }
 
     function decodeChallengePayload(token) {
+      if (typeof token !== 'string' || !token || token.length > 2048) return null;
       try {
         let b64 = token.replace(/-/g, '+').replace(/_/g, '/');
         while (b64.length % 4) b64 += '=';
@@ -4233,7 +4246,7 @@ body {
             : null;
           return {
             movieIds: validIds,
-            challengerName: typeof parsed.n === 'string' ? parsed.n.slice(0, 24) : '',
+            challengerName: typeof parsed.n === 'string' ? sanitizeChallengeName(parsed.n) : '',
             gameType: parsed.g === 'stills' ? 'stills' : 'palette',
             mode: parsed.m === 'search' ? 'search' : 'choice',
             cols: Number.isFinite(Number(parsed.c)) ? Math.max(12, Math.min(900, Number(parsed.c))) : 600,
@@ -4253,7 +4266,7 @@ body {
 
       const payload = {
         ids: state.builderMovies.map((m) => m.id),
-        n: document.getElementById('builderNameInput').value.trim(),
+        n: sanitizeChallengeName(document.getElementById('builderNameInput').value),
         g: state.builderGameType,
         m: state.builderMode
       };
@@ -4298,7 +4311,7 @@ body {
       }
       startChallengeScreening({
         movieIds: state.builderMovies.map((m) => m.id),
-        challengerName: document.getElementById('builderNameInput').value.trim() || 'You',
+        challengerName: sanitizeChallengeName(document.getElementById('builderNameInput').value) || 'You',
         gameType: state.builderGameType,
         mode: state.builderMode,
         cols: state.builderCols,
@@ -4331,7 +4344,7 @@ body {
     function startChallengeScreening(cfg) {
       state.dailyActive = false;
       state.challengeSession = {
-        challengerName: cfg.challengerName || 'a Friend',
+        challengerName: sanitizeChallengeName(cfg.challengerName) || 'a Friend',
         gameType: cfg.gameType === 'stills' ? 'stills' : 'palette',
         mode: cfg.mode === 'search' ? 'search' : 'choice',
         cols: cfg.cols || 600,
